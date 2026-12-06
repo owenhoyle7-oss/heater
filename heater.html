@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bunk Heater</title>
+<style>
+body{font-family:-apple-system,sans-serif;background:#111;color:#eee;text-align:center;padding:16px;max-width:480px;margin:auto}
+button{font-size:20px;padding:16px;margin:6px;border:0;border-radius:10px;min-width:40%}
+#conn{background:#2a6;color:#fff;width:92%}
+#on{background:#c53;color:#fff}#off{background:#357;color:#fff}
+#st{font-size:18px;line-height:1.6;background:#1c1c1c;padding:12px;border-radius:10px}
+input[type=range]{width:90%;margin:16px 0}
+textarea{width:95%;height:200px;font-size:12px;background:#1c1c1c;color:#ccc}
+#msg{color:#fb4;min-height:1.4em}
+</style>
+</head>
+<body>
+<h2>Bunk Heater</h2>
+<button id="conn" onclick="connect()">Connect</button>
+<p id="msg"></p>
+<div id="st">Not connected</div>
+<div>
+  <button id="on" onclick="send('on')">ON</button>
+  <button id="off" onclick="send('off')">OFF</button>
+</div>
+<h3>Power level: <span id="v">1</span></h3>
+<input type="range" min="1" max="10" value="1" id="r" oninput="v.textContent=r.value">
+<br><button onclick="send('level,'+r.value)">Set power</button>
+<h3>Debug</h3>
+<button onclick="debug()">Refresh</button><button onclick="cp()">Copy</button>
+<textarea id="d" readonly></textarea>
+
+<script>
+const SVC='7a1c0001-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
+const CMD='7a1c0002-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
+const STATUS='7a1c0003-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
+const LOG='7a1c0004-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
+const INFO='7a1c0005-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
+const $=id=>document.getElementById(id);
+const msg=t=>{$('msg').textContent=t};
+const dec=new TextDecoder(),enc=new TextEncoder();
+const steps=['starting','starting','starting','heating','cooldown','?','fan only'];
+let dev=null,cmdC,stC,logC,infoC,timer=null;
+
+function getPin(){
+  let p=null;
+  try{p=localStorage.getItem('pin')}catch(e){}
+  if(!p){
+    p=prompt('Bridge PIN (the BRIDGE_PIN in the sketch)')||'';
+    try{localStorage.setItem('pin',p)}catch(e){}
+  }
+  return p;
+}
+
+async function send(c){
+  if(!cmdC){msg('Not connected');return}
+  try{
+    const data=enc.encode(getPin()+':'+c);
+    await (cmdC.writeValueWithResponse||cmdC.writeValue).call(cmdC,data);
+    msg('Sent: '+c);
+  }catch(e){msg('Write failed: '+e.message)}
+}
+
+function show(t){
+  const f=t.split(',').map(Number);
+  if(f.length<10){$('st').textContent=t;return}
+  const [on,step,mode,level,target,v10,cs,cab10,err,link]=f;
+  let h=(link?'':'<b>Heater link lost - last known:</b><br>')+
+    '<b>'+(on?'ON':'OFF')+'</b> - '+(steps[step]||'?')+'<br>'+
+    (mode==1?'Level '+level:'Target '+target+' C')+'<br>'+
+    (v10/10).toFixed(1)+' V &nbsp; case '+cs+' C &nbsp; cabin '+(cab10/10).toFixed(1)+' C'+
+    (err?'<br><b>Error code '+err+'</b>':'');
+  $('st').innerHTML=h;
+}
+
+async function refresh(){
+  try{show(dec.decode(await stC.readValue()))}
+  catch(e){msg('Read failed: '+e.message)}
+}
+
+async function debug(){
+  if(!logC){$('d').value='Not connected';return}
+  try{
+    const i=dec.decode(await infoC.readValue());
+    const l=dec.decode(await logC.readValue());
+    $('d').value='--- Info ---\n'+i+'\n--- Log (newest part) ---\n'+l;
+  }catch(e){$('d').value='Read failed: '+e.message}
+}
+
+function cp(){
+  const d=$('d');d.focus();d.select();d.setSelectionRange(0,d.value.length);
+  msg(document.execCommand('copy')?'Copied':'Long-press the box to copy');
+}
+
+function onDrop(){
+  cmdC=null;clearInterval(timer);
+  $('st').textContent='Disconnected';
+  $('conn').textContent='Reconnect';
+  msg('Bluetooth link to the ESP32 dropped');
+}
+
+async function connect(){
+  if(!navigator.bluetooth){
+    msg('This browser has no Web Bluetooth. Open this page in Bluefy.');return;
+  }
+  try{
+    $('conn').textContent='Connecting...';
+    if(!dev){
+      dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
+      dev.addEventListener('gattserverdisconnected',onDrop);
+    }
+    const s=await dev.gatt.connect();
+    const svc=await s.getPrimaryService(SVC);
+    cmdC=await svc.getCharacteristic(CMD);
+    stC=await svc.getCharacteristic(STATUS);
+    logC=await svc.getCharacteristic(LOG);
+    infoC=await svc.getCharacteristic(INFO);
+    try{
+      await stC.startNotifications();
+      stC.addEventListener('characteristicvaluechanged',e=>show(dec.decode(e.target.value)));
+    }catch(e){}
+    clearInterval(timer);
+    timer=setInterval(refresh,2000);
+    refresh();
+    $('conn').textContent='Connected';
+    msg('');
+  }catch(e){
+    $('conn').textContent='Connect';
+    msg('Connect failed: '+e.message);
+  }
+}
+</script>
+</body>
+</html>
