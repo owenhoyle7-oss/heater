@@ -28,7 +28,7 @@ textarea{width:95%;height:200px;font-size:12px;background:#1c1c1c;color:#ccc}
 <input type="range" min="1" max="10" value="1" id="r" oninput="v.textContent=r.value">
 <br><button onclick="send('level,'+r.value)">Set power</button>
 <h3>Debug</h3>
-<button onclick="debug()">Refresh</button><button onclick="cp()">Copy</button>
+<button onclick="debug()">Refresh</button><button onclick="cp()">Copy</button><button onclick="changePin()">Change PIN</button>
 <textarea id="d" readonly></textarea>
 
 <script>
@@ -86,6 +86,12 @@ async function debug(){
     const l=dec.decode(await logC.readValue());
     $('d').value='--- Info ---\n'+i+'\n--- Log (newest part) ---\n'+l;
   }catch(e){$('d').value='Read failed: '+e.message}
+}
+
+function changePin(){
+  const p=prompt('Bridge PIN (the BRIDGE_PIN in the sketch)')||'';
+  try{localStorage.setItem('pin',p)}catch(e){}
+  msg(p?'PIN saved':'PIN cleared');
 }
 
 function cp(){
