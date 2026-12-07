@@ -3,33 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bunk Heater</title>
+<title>Heater control</title>
 <style>
-body{font-family:-apple-system,sans-serif;background:#111;color:#eee;text-align:center;padding:16px;max-width:480px;margin:auto}
-button{font-size:20px;padding:16px;margin:6px;border:0;border-radius:10px;min-width:40%}
-#conn{background:#2a6;color:#fff;width:92%}
-#on{background:#c53;color:#fff}#off{background:#357;color:#fff}
-#st{font-size:18px;line-height:1.6;background:#1c1c1c;padding:12px;border-radius:10px}
-input[type=range]{width:90%;margin:16px 0}
+[hidden]{display:none!important}
+body{font-family:-apple-system,sans-serif;background:#111;color:#eee;padding:16px;max-width:520px;margin:auto}
+h2{text-align:center;margin:4px 0 12px}
+h3{margin:0 0 8px}
+button{font-size:18px;padding:14px;margin:6px;border:0;border-radius:10px;min-width:40%;color:#fff;background:#357}
+#conn{background:#2a6;display:block;width:92%;margin:6px auto}
+#msg{color:#fb4;min-height:1.4em;text-align:center;margin:6px 0}
+.sub{color:#aaa;font-size:15px;line-height:1.5;min-height:1.2em}
+#clock{text-align:center}
+
+.tabs{display:flex;border-bottom:1px solid #333;margin:12px 0}
+.tabs button{flex:1;min-width:0;margin:0;border-radius:0;background:none;color:#999;font-size:16px;padding:12px 4px;border-bottom:3px solid transparent}
+.tabs button.on{color:#fff;border-bottom-color:#2a6}
+
+.card{background:#1c1c1c;border-radius:10px;padding:14px;margin:12px 0;text-align:center}
+.big{font-size:56px;font-weight:600;line-height:1.15}
+.go{background:#c53}
+.stop{background:#357}
+.on-text b{color:#6c6}
+#st{font-size:18px;line-height:1.6;margin-bottom:6px}
+input[type=range]{width:90%;margin:12px 0}
+
+.fault{background:#7a1d1d;border-radius:10px;padding:14px;margin:12px 0;text-align:center}
+.fault b{font-size:20px}
+.fault button{background:#eee;color:#511;margin:10px 0 0}
+
+.day{background:#1c1c1c;border-radius:10px;padding:12px;margin:10px 0}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:18px}
+.trow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.sw{display:inline-flex;align-items:center;gap:6px;margin-right:10px;font-size:16px}
+.sw input{width:22px;height:22px}
+select{font-size:17px;padding:6px;background:#262626;color:#fff;border:1px solid #444;border-radius:8px}
+button.mini{font-size:14px;padding:8px 10px;min-width:0;margin:4px 0 0;background:#333}
+#schedMsg{min-height:1.4em}
+
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 4px;border-bottom:1px solid #2a2a2a}
+td:first-child{color:#aaa}
+td:last-child{text-align:right}
+th{text-align:left;padding:16px 4px 4px;font-size:17px}
+
 textarea{width:95%;height:200px;font-size:12px;background:#1c1c1c;color:#ccc}
-#msg{color:#fb4;min-height:1.4em}
+.row{text-align:center}
 </style>
 </head>
 <body>
-<h2>Bunk Heater</h2>
+<h2>Heater control</h2>
 <button id="conn" onclick="connect()">Connect</button>
 <p id="msg"></p>
-<div id="st">Not connected</div>
-<div>
-  <button id="on" onclick="send('on')">ON</button>
-  <button id="off" onclick="send('off')">OFF</button>
+<div id="clock" class="sub">Not connected</div>
+
+<div class="tabs" id="tabs">
+  <button data-t="control" class="on">Control</button>
+  <button data-t="schedule">Schedule</button>
+  <button data-t="data">Data</button>
+  <button data-t="debug">Debug</button>
 </div>
-<h3>Power level: <span id="v">1</span></h3>
-<input type="range" min="1" max="10" value="1" id="r" oninput="v.textContent=r.value">
-<br><button onclick="send('level,'+r.value)">Set power</button>
-<h3>Debug</h3>
-<button onclick="debug()">Refresh</button><button onclick="cp()">Copy</button><button onclick="changePin()">Change PIN</button>
-<textarea id="d" readonly></textarea>
+
+<section id="t-control">
+  <div id="fault" class="fault" hidden>
+    <b>Coolant heater fault</b>
+    <div id="ftext"></div>
+    <button onclick="clearFault()">Clear fault</button>
+  </div>
+
+  <div class="card">
+    <h3>Coolant heater</h3>
+    <div id="ctemp" class="big">--</div>
+    <div id="cstat" class="sub">Not connected</div>
+    <div id="cev" class="sub"></div>
+    <button class="go" onclick="send('cool,on')">Start</button>
+    <button class="stop" onclick="send('cool,off')">Stop</button>
+    <div class="sub">Stops by itself at 81 C</div>
+  </div>
+
+  <div class="card">
+    <h3>Bunk heater</h3>
+    <div id="st">Not connected</div>
+    <button class="go" onclick="send('on')">ON</button>
+    <button class="stop" onclick="send('off')">OFF</button>
+    <h3>Power level: <span id="v">1</span></h3>
+    <input type="range" min="1" max="10" value="1" id="r" oninput="v.textContent=r.value">
+    <br><button onclick="send('level,'+r.value)">Set power</button>
+  </div>
+</section>
+
+<section id="t-schedule" hidden>
+  <div id="sclock" class="sub" style="text-align:center">Not connected</div>
+  <p class="sub" style="text-align:center">Each day has two timers. A timer starts the heaters ticked for that day. Changes save as you make them. Timers only run once the phone has set the clock.</p>
+  <div id="days"></div>
+  <p id="schedMsg" class="sub" style="text-align:center"></p>
+  <div class="row"><button onclick="loadSched()">Reload from the ESP32</button></div>
+</section>
+
+<section id="t-data" hidden>
+  <div class="card"><table id="dtab"><tr><td>Not connected</td></tr></table></div>
+</section>
+
+<section id="t-debug" hidden>
+  <div class="row">
+    <button onclick="debug()">Refresh</button><button onclick="cp()">Copy</button><button onclick="changePin()">Change PIN</button>
+  </div>
+  <div class="row"><textarea id="d" readonly></textarea></div>
+</section>
 
 <script>
 const SVC='7a1c0001-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
@@ -37,11 +116,20 @@ const CMD='7a1c0002-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
 const STATUS='7a1c0003-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
 const LOG='7a1c0004-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
 const INFO='7a1c0005-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
+const COOL='7a1c0006-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
+const SCHED='7a1c0007-5b7e-4c1a-9d3e-0a1b2c3d4e5f';
 const $=id=>document.getElementById(id);
 const msg=t=>{$('msg').textContent=t};
 const dec=new TextDecoder(),enc=new TextEncoder();
 const steps=['starting','starting','starting','heating','cooldown','?','fan only'];
-let dev=null,cmdC,stC,logC,infoC,timer=null;
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+let dev=null,cmdC,stC,logC,infoC,coolC,schedC,timer=null,syncTimer=null,polling=false;
+let chain=Promise.resolve();
+let cool=null,coolEvent='',vev=null;
+let model=[],saveTimers={};
+
+// All Bluetooth reads and writes go through one queue so two never overlap.
+function gatt(fn){const r=chain.then(fn);chain=r.catch(()=>{});return r}
 
 function getPin(){
   let p=null;
@@ -54,36 +142,236 @@ function getPin(){
 }
 
 async function send(c){
-  if(!cmdC){msg('Not connected');return}
+  if(!cmdC){msg('Not connected');return false}
   try{
     const data=enc.encode(getPin()+':'+c);
-    await (cmdC.writeValueWithResponse||cmdC.writeValue).call(cmdC,data);
-    msg('Sent: '+c);
-  }catch(e){msg('Write failed: '+e.message)}
+    await gatt(()=>(cmdC.writeValueWithResponse||cmdC.writeValue).call(cmdC,data));
+    if(!/^(sched|time),/.test(c))msg('Sent: '+c);
+    return true;
+  }catch(e){msg('Write failed: '+e.message);return false}
 }
 
-function show(t){
+// The ESP32 clock is "local time as seconds", so reading it with the UTC getters gives local time.
+function clock12(ep,secs){
+  const d=new Date(ep*1000);
+  let h=d.getUTCHours();
+  const ap=h>=12?'PM':'AM';
+  h=h%12||12;
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+' '+h+':'+
+    String(d.getUTCMinutes()).padStart(2,'0')+(secs?':'+String(d.getUTCSeconds()).padStart(2,'0'):'')+' '+ap;
+}
+function localEpoch(){return Math.floor(Date.now()/1000)-new Date().getTimezoneOffset()*60}
+async function syncTime(){return send('time,'+localEpoch())}
+
+// ---------- coolant heater ----------
+function parseCool(t){
+  const p=t.split(',');
+  if(p.length<19)return false;
+  const n=p.slice(0,18).map(Number);
+  if(n.some(isNaN))return false;
+  cool=n;coolEvent=p.slice(18).join(',');
+  return true;
+}
+
+function faultText(c){
+  const code='-'+String(c[10]).padStart(2,'0');
+  const when=c[11]?clock12(c[11]):'about '+Math.round(c[12]/60)+' min after the ESP32 powered on';
+  return {code,when};
+}
+
+function renderCool(){
+  const c=cool;
+  if(!c)return;
+  const link=c[7]===1;
+  $('ctemp').textContent=link?c[2]+' C':'--';
+  $('cstat').innerHTML='<b>'+(c[0]?'ON':'OFF')+'</b>'+(link?'':' - no data from the heater');
+  $('cstat').className='sub'+(c[0]?' on-text':'');
+  $('cev').textContent=coolEvent;
+  if(c[9]){
+    const f=faultText(c);
+    $('fault').hidden=false;
+    $('ftext').textContent='Fault '+f.code+' at '+f.when+'. The coolant heater was stopped and will not start until you clear this.';
+  }else $('fault').hidden=true;
+  const clk=c[15]?'Heater clock: '+clock12(c[16]):'Heater clock not set yet';
+  $('clock').textContent=clk;
+  $('sclock').textContent=clk;
+  renderData();
+}
+
+function clearFault(){
+  if(confirm('Clear the fault and allow the coolant heater to start again?'))send('cool,clear');
+}
+
+// ---------- bunk heater (Vevor) ----------
+function showVevor(t){
   const f=t.split(',').map(Number);
   if(f.length<10){$('st').textContent=t;return}
+  if(f.some(isNaN))return;
+  vev=f;
   const [on,step,mode,level,target,v10,cs,cab10,err,link]=f;
-  let h=(link?'':'<b>Heater link lost - last known:</b><br>')+
+  $('st').innerHTML=(link?'':'<b>Heater link lost - last known:</b><br>')+
     '<b>'+(on?'ON':'OFF')+'</b> - '+(steps[step]||'?')+'<br>'+
     (mode==1?'Level '+level:'Target '+target+' C')+'<br>'+
     (v10/10).toFixed(1)+' V &nbsp; case '+cs+' C &nbsp; cabin '+(cab10/10).toFixed(1)+' C'+
     (err?'<br><b>Error code '+err+'</b>':'');
-  $('st').innerHTML=h;
+  renderData();
 }
 
-async function refresh(){
-  try{show(dec.decode(await stC.readValue()))}
-  catch(e){msg('Read failed: '+e.message)}
+// ---------- data tab ----------
+function row(k,v){return '<tr><td>'+k+'</td><td>'+v+'</td></tr>'}
+function renderData(){
+  let h='<tr><th colspan="2">Coolant heater</th></tr>';
+  if(cool){
+    const c=cool,link=c[7]===1;
+    h+=row('Start line',c[0]?'ON':'OFF');
+    h+=row('Coolant temp 1',link?c[2]+' C':'--');
+    h+=row('Coolant temp 2',link?c[3]+' C':'--');
+    h+=row('Exhaust temp',link?c[4]+' C':'--');
+    h+=row('Supply voltage',link?c[5]+' V':'--');
+    h+=row('Heater state',link?c[1]:'--');
+    h+=row('Fault byte (1 = none)',link?c[6]:'--');
+    h+=row('Fault check',c[14]?'starts in '+c[14]+' s':'active');
+    h+=row('Data age',link?c[8]+' s':'no data');
+    h+=row('Running for',c[0]?Math.floor(c[13]/60)+' min '+(c[13]%60)+' s':'-');
+    h+=row('Stops at',c[17]+' C');
+    if(c[9]){const f=faultText(c);h+=row('Latched fault',f.code+' at '+f.when)}
+    else h+=row('Latched fault','none');
+    h+=row('Last event',coolEvent||'-');
+  }else h+=row('Status','No data yet');
+  h+='<tr><th colspan="2">Bunk heater</th></tr>';
+  if(vev){
+    const [on,step,mode,level,target,v10,cs,cab10,err,link]=vev;
+    h+=row('Power',on?'ON':'OFF');
+    h+=row('Step',steps[step]||'?');
+    h+=row('Setting',mode==1?'Level '+level:'Target '+target+' C');
+    h+=row('Supply voltage',(v10/10).toFixed(1)+' V');
+    h+=row('Case temp',cs+' C');
+    h+=row('Cabin temp',(cab10/10).toFixed(1)+' C');
+    h+=row('Error code',err||'none');
+    h+=row('Link',link?'connected':'lost');
+  }else h+=row('Status','No data yet');
+  $('dtab').innerHTML=h;
 }
 
+// ---------- schedule ----------
+const HOURS=Array.from({length:12},(_,i)=>[i+1,String(i+1)]);
+const MINS=Array.from({length:60},(_,i)=>[i,String(i).padStart(2,'0')]);
+const APS=[['AM','AM'],['PM','PM']];
+const RUNS=[[0,'No limit'],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2 hours'],[180,'3 hours'],[240,'4 hours'],[360,'6 hours']];
+function sel(cls,arr){return '<select class="'+cls+'">'+arr.map(a=>'<option value="'+a[0]+'">'+a[1]+'</option>').join('')+'</select>'}
+function timerRow(k){
+  return '<div class="trow"><label class="sw"><input type="checkbox" class="te">Timer '+(k+1)+'</label>'+
+    '<span>'+sel('th',HOURS)+' : '+sel('tmin',MINS)+' '+sel('tp',APS)+'</span>'+
+    '<span>run '+sel('trun',RUNS)+'</span></div>';
+}
+function dayCard(d){return document.querySelector('.day[data-d="'+d+'"]')}
+
+function buildSched(){
+  $('days').innerHTML=DAYS.map((n,d)=>
+    '<div class="day" data-d="'+d+'">'+
+    '<div class="dh"><b>'+n+'</b><span>'+
+    '<label class="sw"><input type="checkbox" class="dv">Bunk</label>'+
+    '<label class="sw"><input type="checkbox" class="dc">Coolant</label></span></div>'+
+    timerRow(0)+timerRow(1)+
+    '<button class="mini cp" type="button">Copy to all days</button></div>').join('');
+  model=DAYS.map(()=>({v:0,c:0,t:[{e:0,m:360,r:60},{e:0,m:1080,r:60}]}));
+  model.forEach((m,d)=>setDayUI(d,m));
+}
+
+function setDayUI(d,m){
+  const card=dayCard(d);
+  card.querySelector('.dv').checked=!!m.v;
+  card.querySelector('.dc').checked=!!m.c;
+  card.querySelectorAll('.trow').forEach((r,k)=>{
+    const t=m.t[k];
+    const h24=Math.floor(t.m/60);
+    r.querySelector('.te').checked=!!t.e;
+    r.querySelector('.th').value=String(h24%12||12);
+    r.querySelector('.tmin').value=String(t.m%60);
+    r.querySelector('.tp').value=h24>=12?'PM':'AM';
+    r.querySelector('.trun').value=String(t.r);
+  });
+}
+
+function readDayUI(d){
+  const card=dayCard(d);
+  const m={v:card.querySelector('.dv').checked?1:0,c:card.querySelector('.dc').checked?1:0,t:[]};
+  card.querySelectorAll('.trow').forEach(r=>{
+    let h=parseInt(r.querySelector('.th').value,10)%12;
+    if(r.querySelector('.tp').value==='PM')h+=12;
+    m.t.push({
+      e:r.querySelector('.te').checked?1:0,
+      m:h*60+parseInt(r.querySelector('.tmin').value,10),
+      r:parseInt(r.querySelector('.trun').value,10)
+    });
+  });
+  return m;
+}
+
+async function saveDay(d){
+  const m=readDayUI(d);
+  model[d]=m;
+  const c='sched,'+d+','+m.v+','+m.c+','+m.t.map(t=>t.e+','+t.m+','+t.r).join(',');
+  const ok=await send(c);
+  $('schedMsg').textContent=ok?'Saved '+DAYS[d]:'Not saved - connect first';
+  return ok;
+}
+
+function queueSave(d){
+  $('schedMsg').textContent='Saving '+DAYS[d]+'...';
+  clearTimeout(saveTimers[d]);
+  saveTimers[d]=setTimeout(()=>saveDay(d),700);
+}
+
+async function copyToAll(d){
+  const m=readDayUI(d);
+  for(let i=0;i<7;i++){
+    if(i===d)continue;
+    setDayUI(i,m);
+    if(!await saveDay(i))return;
+  }
+  $('schedMsg').textContent='Copied '+DAYS[d]+' to all days';
+}
+
+async function loadSched(){
+  if(!schedC){$('schedMsg').textContent='Not connected';return}
+  try{
+    const t=dec.decode(await gatt(()=>schedC.readValue()));
+    const days=t.split(';').filter(x=>x.length);
+    if(days.length<7)return;
+    days.slice(0,7).forEach((s,d)=>{
+      const f=s.split(',').map(Number);
+      if(f.length<8||f.some(isNaN))return;
+      model[d]={v:f[0],c:f[1],t:[{e:f[2],m:f[3],r:f[4]},{e:f[5],m:f[6],r:f[7]}]};
+      setDayUI(d,model[d]);
+    });
+    $('schedMsg').textContent='Loaded from the ESP32';
+  }catch(e){$('schedMsg').textContent='Could not load the schedule: '+e.message}
+}
+
+$('days').addEventListener('change',e=>{
+  const card=e.target.closest('.day');
+  if(card)queueSave(+card.dataset.d);
+});
+$('days').addEventListener('click',e=>{
+  if(!e.target.classList.contains('cp'))return;
+  const card=e.target.closest('.day');
+  if(card&&confirm('Copy '+DAYS[+card.dataset.d]+' to every other day?'))copyToAll(+card.dataset.d);
+});
+
+// ---------- tabs ----------
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['control','schedule','data','debug'].forEach(n=>{$('t-'+n).hidden=(n!==b.dataset.t)});
+  if(b.dataset.t==='debug')debug();
+});
+
+// ---------- debug ----------
 async function debug(){
   if(!logC){$('d').value='Not connected';return}
   try{
-    const i=dec.decode(await infoC.readValue());
-    const l=dec.decode(await logC.readValue());
+    const i=dec.decode(await gatt(()=>infoC.readValue()));
+    const l=dec.decode(await gatt(()=>logC.readValue()));
     $('d').value='--- Info ---\n'+i+'\n--- Log (newest part) ---\n'+l;
   }catch(e){$('d').value='Read failed: '+e.message}
 }
@@ -99,9 +387,21 @@ function cp(){
   msg(document.execCommand('copy')?'Copied':'Long-press the box to copy');
 }
 
+// ---------- connection ----------
+async function poll(){
+  if(polling||!cmdC)return;
+  polling=true;
+  try{
+    const c=dec.decode(await gatt(()=>coolC.readValue()));
+    if(parseCool(c))renderCool();
+    showVevor(dec.decode(await gatt(()=>stC.readValue())));
+  }catch(e){msg('Read failed: '+e.message)}
+  polling=false;
+}
+
 function onDrop(){
-  cmdC=null;clearInterval(timer);
-  $('st').textContent='Disconnected';
+  cmdC=null;clearInterval(timer);clearInterval(syncTimer);
+  $('clock').textContent='Disconnected';
   $('conn').textContent='Reconnect';
   msg('Bluetooth link to the ESP32 dropped');
 }
@@ -122,20 +422,37 @@ async function connect(){
     stC=await svc.getCharacteristic(STATUS);
     logC=await svc.getCharacteristic(LOG);
     infoC=await svc.getCharacteristic(INFO);
+    coolC=await svc.getCharacteristic(COOL);
+    schedC=await svc.getCharacteristic(SCHED);
     try{
-      await stC.startNotifications();
-      stC.addEventListener('characteristicvaluechanged',e=>show(dec.decode(e.target.value)));
+      await gatt(()=>stC.startNotifications());
+      stC.addEventListener('characteristicvaluechanged',e=>{
+        const t=dec.decode(e.target.value);
+        if(t.split(',').length>=10)showVevor(t);
+      });
     }catch(e){}
-    clearInterval(timer);
-    timer=setInterval(refresh,2000);
-    refresh();
+    try{
+      await gatt(()=>coolC.startNotifications());
+      coolC.addEventListener('characteristicvaluechanged',e=>{
+        if(parseCool(dec.decode(e.target.value)))renderCool();
+      });
+    }catch(e){}
     $('conn').textContent='Connected';
     msg('');
+    await syncTime();
+    await loadSched();
+    clearInterval(timer);clearInterval(syncTimer);
+    timer=setInterval(poll,2000);
+    syncTimer=setInterval(syncTime,30*60*1000);
+    poll();
   }catch(e){
     $('conn').textContent='Connect';
     msg('Connect failed: '+e.message);
   }
 }
+
+buildSched();
+renderData();
 </script>
 </body>
 </html>
