@@ -105,7 +105,7 @@ textarea{width:95%;height:200px;font-size:12px;background:#1c1c1c;color:#ccc}
 
 <section id="t-debug" hidden>
   <div class="row">
-    <button onclick="debug()">Refresh</button><button onclick="cp()">Copy</button><button onclick="changePin()">Change PIN</button>
+    <button onclick="debug()">Refresh</button><button onclick="cp()">Copy</button><button onclick="changePin()">Change PIN</button><button onclick="pinTest()">Test start pin</button>
   </div>
   <div class="row"><textarea id="d" readonly></textarea></div>
 </section>
@@ -379,6 +379,10 @@ async function debug(){
     const l=dec.decode(await gatt(()=>logC.readValue()));
     $('d').value='--- Info ---\n'+i+'\n--- Log (newest part) ---\n'+l;
   }catch(e){$('d').value='Read failed: '+e.message}
+}
+
+function pinTest(){
+  if(confirm('Holds the coolant heater start pin at 3.3 V for 5 seconds so you can measure it. Only do this with the heater disconnected or unpowered. Continue?'))send('cool,test');
 }
 
 function changePin(){
