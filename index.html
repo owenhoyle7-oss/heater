@@ -185,9 +185,10 @@ function renderCool(){
   const link=c[7]===1;
   $('ctemp').textContent=link?c[2]+' C':'--';
   let stat='<b>'+(c[0]?'ON':'OFF')+'</b>';
-  if(!c[18])stat+=' - waiting for the heater to send data (it needs a while after power-up)';
-  else if(!link)stat+=' - heater data lost';
-  if(c[19])stat+='<br>Start queued - waiting for the heater ('+c[19]+' s left)';
+  if(c[0]){
+    if(c[19])stat+=' - starting, waiting for the heater to respond ('+c[19]+' s left)';
+    else if(!link)stat+=' - heater data lost';
+  }else if(!link)stat+=' - the heater is silent until it is started';
   $('cstat').innerHTML=stat;
   $('cstat').className='sub'+(c[0]?' on-text':'');
   $('cev').textContent=coolEvent;
@@ -235,8 +236,7 @@ function renderData(){
     h+=row('Heater state',link?c[1]:'--');
     h+=row('Fault byte (1 = none)',link?c[6]:'--');
     h+=row('Fault check',c[14]?'starts in '+c[14]+' s':'active');
-    h+=row('Heater data',link?'arriving ('+c[8]+' s ago)':(c[18]?'lost':'waiting for first data'));
-    h+=row('Start queued',c[19]?c[19]+' s left':'no');
+    h+=row('Heater data',link?'arriving ('+c[8]+' s ago)':(c[0]?(c[19]?'waiting for it to respond ('+c[19]+' s left)':'lost'):'silent until started'));
     h+=row('Running for',c[0]?Math.floor(c[13]/60)+' min '+(c[13]%60)+' s':'-');
     h+=row('Stops at',c[17]+' C');
     if(c[9]){const f=faultText(c);h+=row('Latched fault',f.code+' at '+f.when)}
